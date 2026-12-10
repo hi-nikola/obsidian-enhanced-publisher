@@ -17,9 +17,11 @@
 ## 安装
 
 1. 从 [GitHub Releases](https://github.com/hi-nikola/obsidian-enhanced-publisher/releases) 下载 `enhanced-publisher.zip` 并解压。
-2. 把解压后的整个 `enhanced-publisher` 文件夹放进你的 Obsidian 笔记库的 `.obsidian/plugins/`。安装后应能找到 `.obsidian/plugins/enhanced-publisher/manifest.json`。
+2. 把解压后的整个 `enhanced-publisher-nikola` 文件夹放进你的 Obsidian 笔记库的 `.obsidian/plugins/`。安装后应能找到 `.obsidian/plugins/enhanced-publisher-nikola/manifest.json`。文件夹名必须与 `manifest.json` 里的 `id` 一致，否则 X 整篇导入找不到中转模块。
 3. 在 Obsidian 的 **设置 → 第三方插件** 中启用 **Enhanced Publisher**。如列表未更新，重开笔记库。
 4. 已装过同名插件时，先停用旧版本，保留文件夹内自己的 `data.json`，再覆盖运行文件并重新启用。
+
+本版本使用独立插件 ID `enhanced-publisher-nikola`，与官方社区插件不重名，Obsidian 不会提示官方更新；如需官方版请另行安装。
 
 安装包已内置插件代码、样式和 X Articles 中转模块。解压后可直接使用，无需构建或安装 Node.js。
 
@@ -37,4 +39,4 @@
 
 安装包只含运行文件与许可，公众号凭证、`data.json`、笔记和历史备份均不随包分发。截图来自专门创建的沙盒示例。
 
-原插件采用 [MIT 许可](LICENSE)。打包保留了[依赖许可](enhanced-publisher/licenses/)和 [X Articles 第三方声明](enhanced-publisher/X_ARTICLES_THIRD_PARTY_NOTICES.md)。
+原插件采用 [MIT 许可](LICENSE)。打包保留了[依赖许可](enhanced-publisher-nikola/licenses/)和 [X Articles 第三方声明](enhanced-publisher-nikola/X_ARTICLES_THIRD_PARTY_NOTICES.md)。

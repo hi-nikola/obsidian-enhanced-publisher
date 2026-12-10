@@ -2,6 +2,8 @@
 
 本文件记录在官方插件 `main.js` 上做的本地补丁，便于升级覆盖后重新打补丁。升级插件会覆盖 `main.js`，届时按下面条目重做即可。
 
+> 2026-12-10 起插件 ID 已改为 `enhanced-publisher-nikola`，Obsidian 不再把它当作社区插件，插件列表不会再出现「更新」按钮（见第 3 条）。
+
 ## 2026-12-10
 
 ### 1. 青黛（Lapis）主题加粗不再用渐变底
@@ -27,6 +29,18 @@
   - 新增提示：表格内链接转图后不可点击、列数超过 5 列字偏小、表格高度超过 1600px 手机上要滑动、图片数超 25 张时标明含表格图片几张
 - 备份：`main.js.backup-xtable-20261210`（改动后）；改动前状态未单独快照，最接近的是 `main.js.backup-nogradient-20261209`
 - 验证：`node --check` 通过；用无头 Edge 跑回归页（常规表、嵌套表、含图表、8 列宽表、200 行高表、空表），全部按预期转图或降级，宿主页面深色未限定样式未泄漏进图片
+
+### 3. 插件 ID 改名，彻底断开官方更新
+
+- 原因：插件 id `enhanced-publisher` 与官方社区插件（chararch）同名，且登记在 `.obsidian/community-plugins.json` 里，Obsidian 会把它当社区插件；官方发布新版后插件列表会出现「更新」按钮，一点就覆盖 `main.js` / `manifest.json` / `styles.css`，上面两条补丁全部丢失
+- 改法：
+  - 文件夹 `.obsidian/plugins/enhanced-publisher` → `.obsidian/plugins/enhanced-publisher-nikola`
+  - `manifest.json` 的 `id` → `enhanced-publisher-nikola`（文件夹名必须与 id 一致：X 整篇导入的中转模块按 `plugin.manifest.id` 拼路径找 `x-articles-bridge.cjs`）
+  - `.obsidian/community-plugins.json` 中对应条目同步改名
+  - `main.js` 未改动，Git blob 仍是 `8cdf2913415f9368e28577e6914841431aebfc0f`，与 GitHub 一致
+- 不受影响：`workspace.json` 里的 `enhanced-publisher-html-preview` 是预览视图类型，不是插件 id；`hotkeys.json` 未绑定本插件命令；`data.json`（含公众号凭证）随文件夹一起移动，未上传
+- 效果：Obsidian 不再匹配社区仓库，插件列表不会再出现「更新」按钮；需重启 Obsidian 生效（改动时 Obsidian 未运行）
+- 代价：以后要装回官方版需手动下载安装；本仓库同步把插件目录改名为 `enhanced-publisher-nikola`，README 安装路径一并更新
 
 ### 已知限制
 
