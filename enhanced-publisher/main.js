@@ -115490,8 +115490,6 @@ function cleanObsidianUIElements(element) {
       // 可点击图标
       ".markdown-embed-link",
       // 嵌入链接
-      ".internal-link",
-      // 内部链接图标
       ".collapse-indicator",
       // 折叠指示器
       ".file-embed-link",
@@ -115511,6 +115509,10 @@ function cleanObsidianUIElements(element) {
           el.remove();
         }
       });
+    });
+    // Local note links cannot be opened in WeChat, but their visible text must survive.
+    element.querySelectorAll("a.internal-link").forEach((el) => {
+      if (!el.closest("svg, .mermaid, .plantuml")) el.replaceWith(...el.childNodes);
     });
     const preElements = element.querySelectorAll("pre");
     preElements.forEach((pre) => {
@@ -115599,7 +115601,30 @@ var WechatStyler = class {
       default:
         baseCSS = this.getModernMinimalCSS();
     }
-    return baseCSS + "\n" + this.getHighlightJSCSS();
+    return baseCSS + "\n" + this.getWechatTableFixCSS() + "\n" + this.getHighlightJSCSS();
+  }
+  /**
+   * 微信公众号表格适配兜底样式
+   * 微信正文容器在手机上只有约 375px，默认 table-layout:auto 加上表头 white-space:nowrap，
+   * 长文字或多列表格会按内容把表撑宽，超屏后被裁切。这里统一强制均分列宽并允许换行。
+   */
+  getWechatTableFixCSS() {
+    return `
+.wechat-content table {
+  width: 100%;
+  max-width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  box-sizing: border-box;
+}
+.wechat-content table th, .wechat-content table td {
+  white-space: normal;
+  word-break: break-all;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  box-sizing: border-box;
+}
+`;
   }
   /**
    * 获取 highlight.js 语法高亮 CSS
@@ -116172,7 +116197,7 @@ rt {
   getLapisCSS() {
     return `
 .wechat-content {
-  font-size: 15px;
+  font-size: 16px;
   color: #40464f;
   line-height: 1.75;
   letter-spacing: 0;
@@ -116183,9 +116208,9 @@ rt {
   color: #4870ac;
   margin: 1.2em 0 1em;
 }
-.wechat-content h1 { font-size: 19px; text-align: center; }
+.wechat-content h1 { font-size: 20px; text-align: center; }
 .wechat-content h2 {
-  font-size: 18px;
+  font-size: 19px;
   padding: 1px 12.5px;
   border-radius: 4px;
   display: inline-block;
@@ -116193,39 +116218,59 @@ rt {
 }
 .wechat-content h2, .wechat-content h2 a, .wechat-content h2 code, .wechat-content h2 strong { color: #ffffff; }
 .wechat-content h2 code { background-color: #4870ac; }
-.wechat-content h3 { font-size: 17px; }
+.wechat-content h3 { font-size: 18px; }
 .wechat-content h4, .wechat-content h5, .wechat-content h6 { font-weight: normal; }
-.wechat-content h4 { font-size: 16px; }
-.wechat-content h5 { font-size: 15px; }
-.wechat-content h6 { font-size: 15px; }
-.wechat-content p { margin: 1em 0; font-size: 15px; line-height: 1.75; }
-.wechat-content strong { color: #4870ac; font-weight: bold; }
-.wechat-content em { padding: 0 3px 0 0; font-style: italic; }
+.wechat-content h4 { font-size: 17px; }
+.wechat-content h5 { font-size: 16px; }
+.wechat-content h6 { font-size: 16px; }
+.wechat-content p { margin: 1em 0; font-size: 16px; line-height: 1.75; }
+.wechat-content strong {
+  color: #4870ac;
+  font-weight: bold;
+  padding: 0 2px;
+  border-radius: 2px;
+  background-color: #eef2f8;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.wechat-content h1 strong, .wechat-content h2 strong, .wechat-content h3 strong, .wechat-content h4 strong, .wechat-content h5 strong, .wechat-content h6 strong {
+  padding: 0;
+  background-image: none;
+  background-color: transparent;
+}
+.wechat-content table strong, .wechat-content pre strong, .wechat-content pre code strong, .wechat-content p code strong, .wechat-content li code strong {
+  padding: 0;
+  background-image: none;
+  background-color: transparent;
+}
+.wechat-content pre strong, .wechat-content pre code strong, .wechat-content p code strong, .wechat-content li code strong, .wechat-content table th strong {
+  color: inherit;
+}.wechat-content em { padding: 0 3px 0 0; font-style: italic; }
 .wechat-content a { word-wrap: break-word; color: #4870ac; text-decoration: none; }
 .wechat-content > ul, .wechat-content > ol { padding-left: 16px; }
-.wechat-content ul, .wechat-content ol { margin-left: 16px; font-size: 13.5px; }
+.wechat-content ul, .wechat-content ol { margin-left: 16px; font-size: 14.5px; }
 .wechat-content ul { list-style-type: disc; }
 .wechat-content ul ul { list-style-type: circle; }
 .wechat-content ol { list-style-type: decimal; }
 .wechat-content li { line-height: 1.75; }
 .wechat-content blockquote {
   display: block;
-  font-size: 13.5px;
+  font-size: 14.5px;
   border-left: 3px solid #4870ac;
   padding: 0.5em 1em;
   margin: 1em 0;
   background: #f6f8fa;
   color: #40464f;
 }
-.wechat-content blockquote p { margin: 0; font-size: 13.5px; }
-.wechat-content li p { font-size: 13.5px; }
-.wechat-content table p { font-size: 12px; }
+.wechat-content blockquote p { margin: 0; font-size: 14.5px; }
+.wechat-content li p { font-size: 14.5px; }
+.wechat-content table p { font-size: 13px; }
 .wechat-content code {
   font-family: Menlo, Monaco, Consolas, "Liberation Mono", "Roboto Mono", "Courier New", "Microsoft YaHei", monospace;
 }
 .wechat-content p code, .wechat-content li code {
   color: #4870ac;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: normal;
   word-wrap: break-word;
   padding: 2px 4px;
@@ -116249,7 +116294,7 @@ rt {
 .wechat-content table th, .wechat-content table td {
   border: 1px solid #d9dfe4;
   padding: 8px 10px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
   vertical-align: middle;
 }
@@ -116277,7 +116322,7 @@ rt {
   padding: 14px 16px;
   background-color: #282c34;
   box-shadow: rgba(0, 0, 0, 0.25) 0px 1px 5px;
-  font-size: 13px;
+  font-size: 14px;
   overflow-x: auto;
 }
 .wechat-content pre code {
@@ -116287,7 +116332,7 @@ rt {
   padding: 0;
   background-color: transparent;
   color: #abb2bf;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 2;
 }
 .wechat-content details.wechat-appendix {
@@ -116301,13 +116346,12 @@ rt {
   cursor: pointer;
   padding: 12px 0;
   margin-bottom: 4px;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: bold;
   color: #4870ac;
   outline: none;
   user-select: none;
-}
-        `;
+}        `;
   }
   /**
    * 应用代码高亮
@@ -116922,6 +116966,170 @@ rt {
     return serializer.serializeToString(doc.body);
   }
   /**
+   * 微信公众号表格兜底：把防溢出样式直接写进 table/th/td 的 inline style。
+   * 微信编辑器只保留行内样式，所以这里不依赖 CSS 选择器，逐个元素写死：
+   * 表格宽度 100% + 列宽均分 + 单元格强制换行，长文本不会再把表格撑出屏幕。
+   */
+  /**
+   * 修复中西文混排“字间距突然变大”：部分主题会给段落加 letter-spacing / word-spacing /
+   * text-align:justify，中英混排时会被均分拉开，出现忽大忽小的空隙。这里统一还原为正常字距。
+   */
+  normalizeWechatSpacing(htmlContent) {
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlContent, "text/html");
+      const root = doc.querySelector(".wechat-content");
+      if (!root) return htmlContent;
+      const protectedContent = "svg, .mermaid, .plantuml, .math, .math-inline, .math-block, mjx-container";
+      const set = (el, styles) => Object.entries(styles).forEach(([key, value]) => el.style.setProperty(key, value));
+      const safeBox = { "box-sizing": "border-box", "max-width": "100%", "min-width": "0", "width": "auto", "height": "auto", "overflow": "visible" };
+      const wrapText = { "white-space": "normal", "word-wrap": "break-word", "overflow-wrap": "anywhere", "word-break": "normal", "text-indent": "0" };
+      const normalSpacing = { "letter-spacing": "0px", "word-spacing": "0px", "text-align-last": "auto", "text-justify": "none" };
+      set(root, { ...safeBox, ...wrapText, ...normalSpacing, "padding": "0 8px", "margin": "0", "text-align": "left" });
+      root.querySelectorAll("p, li, ul, ol, blockquote, h1, h2, h3, h4, h5, h6, summary, td, th").forEach((el) => {
+        if (el.closest(protectedContent)) return;
+        set(el, { ...wrapText, ...normalSpacing });
+        // Keep intentional centered/right-aligned headings and table cells; never justify prose.
+        if (!/^(center|right)$/.test(el.style.textAlign)) el.style.setProperty("text-align", "left");
+        if (!el.matches("td, th")) set(el, safeBox);
+        if (el.matches("ul, ol")) {
+          // One indentation only, measured from the parent content box, including at nested levels.
+          const items = Array.from(el.children).filter(child => child.matches("li"));
+          const lastNumber = Math.abs((Number(el.getAttribute("start")) || 1) + items.length - 1);
+          const indent = el.matches("ol") ? Math.max(24, (String(lastNumber).length + 2) * 9) : 24;
+          set(el, { "margin": el.closest("li") ? "0.45em 0" : "1em 0", "padding": `0 4px 0 ${indent}px`, "list-style-position": "outside" });
+          if (!el.style.listStyleType && !el.hasAttribute("type")) el.style.listStyleType = el.matches("ol") ? "decimal" : el.closest("li") ? "circle" : "disc";
+        } else if (el.matches("li")) {
+          set(el, { "display": "list-item", "margin": "0.45em 0", "padding": "0 2px 0 0", "list-style-position": "outside" });
+        } else if (el.matches("p")) {
+          if (el.classList.contains("publisher-blank-line")) {
+            set(el, { "margin": "0", "padding": "0", "font-size": "15px", "line-height": "1.75", "min-height": "1.75em" });
+          } else if (el.closest("li, blockquote, td, th")) {
+            set(el, { "margin": "0.4em 0" });
+          } else {
+            set(el, { "margin": "0 0 1.4em", "line-height": "1.75" });
+          }
+          if (!el.classList.contains("publisher-blank-line")) preservePublisherSoftBreaks(el);
+        }
+        if (el.matches("li")) preservePublisherSoftBreaks(el);
+      });
+      root.querySelectorAll("a, strong, em, mark, p span, li span, h1 span, h2 span, h3 span, h4 span, h5 span, h6 span, code:not(pre code)").forEach((el) => {
+        if (el.closest(protectedContent + ", pre")) return;
+        set(el, { ...normalSpacing, "white-space": "normal", "word-wrap": "break-word", "overflow-wrap": "anywhere", "word-break": "normal", "text-align": "inherit" });
+        if (el.matches("code")) set(el, { "margin": "0", "padding": "1px 2px" });
+      });
+      root.querySelectorAll("pre, img").forEach((el) => {
+        if (el.closest(protectedContent)) return;
+        set(el, { "box-sizing": "border-box", "max-width": "100%" });
+        if (el.matches("pre")) set(el, { "width": "auto", "white-space": "pre-wrap", "word-wrap": "break-word", "overflow-wrap": "anywhere", "overflow": "visible" });
+        else el.style.setProperty("height", "auto");
+      });
+      root.querySelectorAll("pre code, pre code span").forEach((el) => {
+        if (!el.closest(protectedContent)) set(el, { ...normalSpacing, "text-align": "left", "white-space": "pre-wrap", "overflow-wrap": "anywhere", "word-break": "break-all", "overflow": "visible", "margin": "0", "padding": "0" });
+      });
+      return doc.body.innerHTML;
+    } catch (error) {
+      console.error("[Spacing Fix] normalizeWechatSpacing failed:", error);
+      return htmlContent;
+    }
+  }
+  /**
+   * 分隔符重绘：把 <hr> 换成一条「两端渐隐」的细渐变线（中间实色、两头淡出）。
+   * 微信会丢弃 CSS 伪元素，所以直接写成行内样式；颜色取当前主题主色。
+   */
+  decorateWechatDividers(htmlContent, themeStyle) {
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlContent, "text/html");
+      const hrs = doc.querySelectorAll("hr");
+      if (hrs.length === 0) return htmlContent;
+      const colors = {
+        "modern-minimal": "#3eaf7c",
+        "tech-future": "#06b6d4",
+        "warm-orange": "#ff6b35",
+        "fresh-green": "#42b983",
+        "elegant-violet": "#9b59b6",
+        "chinese-style": "#c8161d",
+        kami: "#1B365D",
+        pie: "#da282a",
+        lapis: "#41A0E7"
+      };
+      const color = colors[themeStyle] || colors.lapis;
+      const rgb = (color.replace("#", "").match(/../g) || []).map((h) => parseInt(h, 16)).join(",");
+      const fade = "rgba(" + rgb + ",0)";
+      const gradient = "linear-gradient(90deg, " + fade + " 0%, " + color + " 22%, " + color + " 78%, " + fade + " 100%)";
+      hrs.forEach((hr) => {
+        const wrap = doc.createElement("section");
+        wrap.setAttribute("style", "margin:32px 0;line-height:0;");
+        const line = doc.createElement("div");
+        line.setAttribute("style", "height:2px;background:" + gradient + ";");
+        wrap.append(line);
+        if (hr.parentNode) hr.parentNode.replaceChild(wrap, hr);
+      });
+      return doc.body.innerHTML;
+    } catch (error) {
+      console.error("[Divider] decorateWechatDividers failed:", error);
+      return htmlContent;
+    }
+  }
+  normalizeWechatTables(htmlContent) {
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlContent, "text/html");
+      const tables = doc.querySelectorAll("table");
+      if (tables.length === 0) return htmlContent;
+      tables.forEach((table) => {
+        table.style.setProperty("width", "100%");
+        table.style.setProperty("max-width", "100%");
+        table.style.setProperty("table-layout", "fixed");
+        table.style.setProperty("border-collapse", "collapse");
+        table.style.setProperty("word-break", "break-all");
+        table.style.setProperty("overflow-wrap", "break-word");
+        table.style.setProperty("box-sizing", "border-box");
+        table.setAttribute("width", "100%");
+        let colCount = 1;
+        let hasSpan = false;
+        Array.from(table.rows).forEach((row) => {
+          let count = 0;
+          Array.from(row.cells).forEach((cell) => {
+            const span = cell.colSpan || 1;
+            if (span > 1) hasSpan = true;
+            count += span;
+          });
+          if (count > colCount) colCount = count;
+        });
+        const cellPercent = Math.floor((100 / colCount) * 100) / 100;
+        const dense = colCount >= 5;
+        Array.from(table.rows).forEach((row) => {
+          Array.from(row.cells).forEach((cell) => {
+            cell.style.setProperty("white-space", "normal");
+            cell.style.setProperty("word-break", "break-all");
+            cell.style.setProperty("word-wrap", "break-word");
+            cell.style.setProperty("overflow-wrap", "break-word");
+            cell.style.setProperty("box-sizing", "border-box");
+            if (dense) {
+              cell.style.setProperty("font-size", "11px");
+              cell.style.setProperty("line-height", "1.5");
+              cell.style.setProperty("padding", "5px 4px");
+            }
+            if (!hasSpan) {
+              cell.style.setProperty("width", cellPercent + "%");
+              cell.setAttribute("width", cellPercent + "%");
+            }
+          });
+        });
+        table.querySelectorAll("img").forEach((img) => {
+          img.style.setProperty("max-width", "100%");
+          img.style.setProperty("height", "auto");
+        });
+      });
+      return doc.body.innerHTML;
+    } catch (error) {
+      console.error("[Table Fix] normalizeWechatTables failed:", error);
+      return htmlContent;
+    }
+  }
+  /**
    * 应用微信样式到 HTML 内容
    * @param htmlContent 原始 HTML 内容
    * @param markdown 原始 Markdown 内容（可选，用于公式转换）
@@ -117010,6 +117218,9 @@ rt {
         finalContent = finalContent.split(id).join(svgString);
       });
       this.mathJaxPlaceholderMap.clear();
+      finalContent = this.normalizeWechatTables(finalContent);
+      finalContent = this.normalizeWechatSpacing(finalContent);
+      finalContent = this.decorateWechatDividers(finalContent, this.themeConfig.style);
       const outerDivRegex = /^<div class="wechat-content">([\s\S]*)<\/div>$/;
       const match = finalContent.match(outerDivRegex);
       if (match) {
@@ -117040,10 +117251,15 @@ async function prepareXArticle(plugin, markdown, sourcePath, fallbackTitle) {
   document.body.appendChild(root);
   try {
     await import_obsidian3.MarkdownRenderer.render(plugin.app, preprocessMarkdown(markdown), root, sourcePath, component);
+    // X 没有复选框元素：勾选状态改成文字保留下来，否则表格转图片后会丢。
+    root.querySelectorAll('input[type="checkbox"]').forEach(box => {
+      box.replaceWith(document.createTextNode(box.checked || box.hasAttribute("checked") ? "☑" : "☐"));
+    });
     root.querySelectorAll(".frontmatter, .metadata-container, .copy-code-button, .markdown-embed-link, .collapse-indicator, script, style, iframe, button, input").forEach(el => el.remove());
     const images = [];
     const imageErrors = [];
     const imageCache = new Map();
+    const warnings = [];
     // Some Obsidian renderers leave image embeds as placeholders until mounted.
     root.querySelectorAll(".internal-embed[src]").forEach(embed => {
       const src = embed.getAttribute("src").split("|")[0];
@@ -117054,6 +117270,38 @@ async function prepareXArticle(plugin, markdown, sourcePath, fallbackTitle) {
         embed.replaceWith(img);
       }
     });
+    // X has no table element at all: rasterize every table into a HiDPI PNG so it
+    // stays a real grid instead of collapsing into tab-separated text.
+    // Only top-level tables are rasterized; a nested table is already drawn inside its ancestor.
+    const tables = Array.from(root.querySelectorAll("table")).filter(table => !table.parentElement.closest("table"));
+    let tableImages = 0;
+    for (let tableIndex = 0; tableIndex < tables.length; tableIndex++) {
+      const table = tables[tableIndex];
+      const label = "表格 " + (tableIndex + 1);
+      // Nested media cannot be drawn into the SVG raster without tainting the canvas.
+      if (table.querySelector("img, svg, canvas, video, audio")) {
+        replaceXTableWithText(table);
+        warnings.push(label + " 内含图片或图表，未能转成表格图片，已降级为文本。");
+        continue;
+      }
+      const columns = Array.from(table.rows).reduce((max, row) => Math.max(max, row.cells.length), 0);
+      const links = table.querySelectorAll("a[href]").length;
+      try {
+        const raster = await xArticleTableToPng(table);
+        const tableImage = document.createElement("img");
+        tableImage.setAttribute("src", raster.dataUrl);
+        tableImage.setAttribute("alt", label);
+        table.replaceWith(tableImage);
+        tableImages += 1;
+        if (links) warnings.push(label + " 内含 " + links + " 个链接，转成图片后无法点击，请把关键链接移到表格外。");
+        if (columns > 5) warnings.push(label + " 有 " + columns + " 列，转成图片后字会偏小，建议精简列或拆成两个表。");
+        if (raster.height > 1600) warnings.push(label + " 较高（" + raster.width + "×" + raster.height + "），手机上要上下滑动，建议拆成多个表。");
+      } catch (error) {
+        replaceXTableWithText(table);
+        warnings.push(label + " 转图片失败（" + error.message + "），已降级为文本。");
+      }
+    }
+    if (tableImages) warnings.push("X 不支持表格，已把 " + tableImages + " 个表格转成图片；每个表格占一张图片额度。");
     let imageIndex = 0;
     for (const img of Array.from(root.querySelectorAll("img"))) {
       const embed = img.closest(".internal-embed");
@@ -117086,17 +117334,8 @@ async function prepareXArticle(plugin, markdown, sourcePath, fallbackTitle) {
     }
     // X accepts semantic formatting, not the publisher's WeChat theme decorations.
     const allowed = new Set(["P", "BR", "H1", "H2", "H3", "H4", "H5", "H6", "STRONG", "B", "EM", "I", "S", "DEL", "MARK", "U", "A", "UL", "OL", "LI", "BLOCKQUOTE", "PRE", "CODE", "HR", "IMG"]);
-    const warnings = [];
     imageErrors.forEach(item => warnings.push("图片 " + item.index + " 未复制：" + item.src + "（" + item.error + "）"));
-    if (root.querySelector("table")) warnings.push("X 不提供相同的表格排版，表格已转为文本。");
-    root.querySelectorAll("table").forEach(table => {
-      const pre = document.createElement("pre");
-      pre.textContent = Array.from(table.rows, row => Array.from(row.cells, cell => cell.textContent).join("\t")).join("\n");
-      // Keep image nodes in table cells rather than silently dropping them.
-      const wrapper = document.createElement("div");
-      wrapper.append(pre, ...Array.from(table.querySelectorAll("img")));
-      table.replaceWith(wrapper);
-    });
+    if (images.length > 25) warnings.push("X 单篇文章最多 25 张图片，当前 " + images.length + " 张" + (tableImages ? "（含表格图片 " + tableImages + " 张）" : "") + "，建稿会被 X 拒绝，请精简图片或拆分成多篇。");
     if (root.querySelector("svg, canvas, video, audio")) warnings.push("公式、图表或音视频可能无法通过富文本粘贴保留，请在 X 中核对。");
     root.querySelectorAll("svg, canvas, video, audio").forEach(el => {
       const text = document.createElement("p");
@@ -117137,6 +117376,100 @@ async function prepareXArticle(plugin, markdown, sourcePath, fallbackTitle) {
     component.unload();
     root.remove();
   }
+}
+
+// X Articles 没有 table 元素，表格必须转成图片才能保持行列结构。
+const X_TABLE_WIDTH = 700;
+const X_TABLE_SCALE = 2;
+const X_TABLE_MAX_SIDE = 16000;
+// 4 MB 左右的 PNG；再大就降倍率，避免中转把它压成 JPEG 糊掉文字。
+const X_TABLE_MAX_DATA_URL = 5.5e6;
+function replaceXTableWithText(table) {
+  const pre = document.createElement("pre");
+  // Tab characters collapse in HTML, so use a visible separator to keep columns readable.
+  pre.textContent = Array.from(table.rows, row => Array.from(row.cells, cell => cell.textContent.trim()).join(" | ")).join("\n");
+  // Keep image nodes in table cells rather than silently dropping them.
+  const wrapper = document.createElement("div");
+  wrapper.append(pre, ...Array.from(table.querySelectorAll("img")));
+  table.replaceWith(wrapper);
+}
+async function xArticleTableToPng(table) {
+  const clone = table.cloneNode(true);
+  clone.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
+  // SVG 以图片方式加载时是独立文档，不继承 Obsidian 的样式；但主题里未限定作用域的
+  // table/td/a 规则仍可能生效，所以这里把颜色和底色全部写死成白底深字。
+  clone.style.cssText = "border-collapse:collapse;width:100%;table-layout:auto;background-color:#ffffff;color:#1f2328;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;font-size:14px;line-height:1.6;";
+  clone.querySelectorAll("th, td").forEach(cell => {
+    cell.style.cssText = "border:1px solid #d9dfe4;padding:8px 10px;vertical-align:top;text-align:left;color:#1f2328;background-color:#ffffff;word-break:break-word;overflow-wrap:anywhere;" + (cell.tagName === "TH" ? "font-weight:600;text-align:center;background-color:#f3f5f8;" : "");
+  });
+  clone.querySelectorAll("p").forEach(el => {
+    el.style.cssText = "margin:0;font-size:14px;line-height:1.6;color:#1f2328;";
+  });
+  clone.querySelectorAll("strong, b").forEach(el => {
+    el.style.cssText = "font-weight:600;background:none;padding:0;color:inherit;";
+  });
+  clone.querySelectorAll("em, i").forEach(el => {
+    el.style.cssText = "font-style:italic;color:inherit;";
+  });
+  clone.querySelectorAll("del, s").forEach(el => {
+    el.style.cssText = "text-decoration:line-through;color:#8b949e;";
+  });
+  clone.querySelectorAll("mark").forEach(el => {
+    el.style.cssText = "background-color:#fff3c4;color:#1f2328;padding:0 2px;";
+  });
+  clone.querySelectorAll("code").forEach(el => {
+    el.style.cssText = "font-family:Menlo,Consolas,monospace;font-size:13px;background-color:#f6f8fa;color:#1f2328;padding:1px 4px;border-radius:3px;";
+  });
+  // 链接在图片里点不了，去掉下划线避免误导，只保留可辨识的蓝色。
+  clone.querySelectorAll("a").forEach(el => {
+    el.style.cssText = "color:#1a5fb4;text-decoration:none;";
+  });
+  clone.querySelectorAll("li").forEach(el => {
+    el.style.cssText = "margin:0.2em 0;color:#1f2328;";
+  });
+  clone.querySelectorAll("blockquote").forEach(el => {
+    el.style.cssText = "margin:0.4em 0;padding:0 0 0 10px;border-left:3px solid #d9dfe4;color:#1f2328;";
+  });
+  clone.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach(el => {
+    el.style.cssText = "margin:0.3em 0;font-size:14px;font-weight:600;color:#1f2328;";
+  });
+  const holder = document.createElement("div");
+  holder.style.cssText = "position:fixed;left:-100000px;top:0;width:" + X_TABLE_WIDTH + "px;background:#ffffff;";
+  holder.appendChild(clone);
+  document.body.appendChild(holder);
+  let width, height, xhtml;
+  try {
+    const rect = clone.getBoundingClientRect();
+    width = Math.max(240, Math.min(X_TABLE_WIDTH, Math.ceil(rect.width) || X_TABLE_WIDTH));
+    height = Math.max(40, Math.ceil(rect.height));
+    xhtml = new XMLSerializer().serializeToString(clone);
+  } finally {
+    holder.remove();
+  }
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '"><foreignObject x="0" y="0" width="' + width + '" height="' + height + '">' + xhtml + "</foreignObject></svg>";
+  const bitmap = new Image();
+  await new Promise((resolve, reject) => {
+    bitmap.onload = resolve;
+    bitmap.onerror = () => reject(new Error("表格图片渲染失败"));
+    bitmap.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  });
+  let dataUrl = "";
+  for (const step of [X_TABLE_SCALE, 1.5, 1]) {
+    // 超长表格先按画布边长上限收倍率，避免画布被静默截断成空白。
+    const scale = Math.min(step, X_TABLE_MAX_SIDE / Math.max(width, height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("无法创建画布");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.scale(scale, scale);
+    context.drawImage(bitmap, 0, 0, width, height);
+    dataUrl = canvas.toDataURL("image/png");
+    if (dataUrl.length <= X_TABLE_MAX_DATA_URL) break;
+  }
+  return { dataUrl, width, height };
 }
 
 // Adapted from max's X renderer (MIT, Copyright (c) 2026 agenticnotetaking).
@@ -117380,10 +117713,10 @@ var XArticlesImportModal = class extends import_obsidian3.Modal {
       window.open(install.href, "_blank");
     });
     this.article.warnings.forEach(text => this.contentEl.createEl("p", { text, cls: "ep-x-hint" }));
-    this.status = this.contentEl.createEl("p", { text: "尚未提交。", attr: { role: "status", "aria-live": "polite" } });
+    this.status = this.contentEl.createEl("p", { text: this.article.images.length > 25 ? "正文图片 " + this.article.images.length + " 张，超过 X 单篇 25 张上限，请先精简或拆分后再导入。" : "尚未提交。", attr: { role: "status", "aria-live": "polite" } });
     const actions = this.contentEl.createDiv({ cls: "ep-x-actions" });
     this.startButton = actions.createEl("button", { text: "开始导入图文" });
-    this.startButton.disabled = !!this.article.imageErrors.length;
+    this.startButton.disabled = !!this.article.imageErrors.length || this.article.images.length > 25;
     this.startButton.addEventListener("click", () => this.start());
     this.openButton = actions.createEl("button", { text: "重新打开 X 导入页" });
     this.openButton.disabled = true;
@@ -117441,7 +117774,11 @@ var XArticlesImportModal = class extends import_obsidian3.Modal {
       const result = await this.bridge.getDraft(this.draftId);
       if (this.closed) return;
       if (result.status === "done") {
-        if (!/^\d+$/.test(result.restId || "")) throw new Error("扩展返回完成，但没有有效 X 草稿编号，请在 X 中核对。");
+        if (!/^\d+$/.test(result.restId || "")) {
+          this.openButton.textContent = "打开 X 草稿列表";
+          this.status.textContent = "X 没有返回草稿编号：这次建稿被 X 拒绝，草稿未创建。常见原因：正文图片超过 25 张、账号 Articles 权限不足，或 X 接口变动。请精简图片后重试。";
+          return;
+        }
         this.completed = true;
         this.openButton.textContent = "打开 X 草稿列表";
         this.status.textContent = "X 草稿已创建，编号：" + result.restId + "。请到 X 检查文字和图片后手动发布。";
@@ -117676,21 +118013,23 @@ var HtmlPreviewView = class extends import_obsidian3.ItemView {
         let contentToCopy = this.htmlContent;
         if (this.plugin.settings.enableWechatStyle) {
           try {
-            let markdown = "";
+            let markdown = null;
             const file = this.originalMarkdownPath ? this.plugin.app.vault.getAbstractFileByPath(this.originalMarkdownPath) : null;
             if (file instanceof import_obsidian3.TFile) {
-              markdown = await this.plugin.app.vault.read(file);
+              const openView = this.plugin.app.workspace.getLeavesOfType("markdown").map(leaf => leaf.view).find(view => view.file && view.file.path === file.path);
+              markdown = openView ? openView.getViewData() : await this.plugin.app.vault.read(file);
             } else {
               const activeView = this.plugin.app.workspace.getActiveViewOfType(import_obsidian3.MarkdownView);
               if (activeView && ((_a5 = activeView.file) == null ? void 0 : _a5.path) === this.originalMarkdownPath) {
                 markdown = activeView.getViewData();
               }
             }
-            if (markdown) {
+            if (markdown !== null) {
               contentToCopy = await markdownToHtml.call(this.plugin, markdown, this.originalMarkdownPath || "", true, false);
             }
           } catch (renderError) {
             console.error("\u590D\u5236\u524D\u91CD\u65B0\u6E32\u67D3\u5931\u8D25:", renderError);
+            throw new Error("复制前无法重新生成最新正文，请刷新 HTML 预览后重试。", { cause: renderError });
           }
         }
         container = document.createElement("div");
@@ -117705,6 +118044,7 @@ var HtmlPreviewView = class extends import_obsidian3.ItemView {
         const isEmptyParagraph = (el) => {
           if (el.tagName.toLowerCase() !== "p")
             return false;
+          if (el.classList.contains("publisher-blank-line")) return false;
           const text3 = (el.textContent || "").replace(/\u00a0/g, " ").trim();
           const hasOnlyBr = el.children.length > 0 && Array.from(el.children).every((c) => c.tagName.toLowerCase() === "br");
           const hasOnlyProseMirrorBreak = el.querySelector(".ProseMirror-trailingBreak") !== null;
@@ -117736,14 +118076,10 @@ var HtmlPreviewView = class extends import_obsidian3.ItemView {
           if (next2 && isEmptyParagraph(next2))
             next2.remove();
         });
-        container.querySelectorAll("p").forEach((p) => {
-          if (isEmptyParagraph(p))
-            p.remove();
-        });
         container.querySelectorAll("br.ProseMirror-trailingBreak").forEach((br) => {
           const p = br.closest("p");
-          if (p)
-            p.remove();
+          if (p && isEmptyParagraph(p)) p.remove();
+          else br.remove();
         });
         document.body.appendChild(container);
         const imageCount = await preparePublisherClipboardImages(container, this.plugin.app, this.originalMarkdownPath);
@@ -118006,7 +118342,7 @@ async function markdownToHtml(markdown, sourcePath = "", convertMath = false, co
   try {
     await import_obsidian3.MarkdownRenderer.render(
       this.app,
-      processedMarkdown,
+      this.settings.enableWechatStyle ? preservePublisherBlankLines(processedMarkdown) : processedMarkdown,
       tempDiv,
       sourcePath,
       this
@@ -118014,6 +118350,9 @@ async function markdownToHtml(markdown, sourcePath = "", convertMath = false, co
     await waitForAsyncRender(tempDiv);
   } finally {
   }
+  // Motion Illustrator: expand validated SVGs before image conversion.
+  const motionIllustrator = this.app.plugins.plugins["motion-illustrator"];
+  if (motionIllustrator && sourcePath) await motionIllustrator.inlinePublisherMotions?.(tempDiv, sourcePath);
   const images = tempDiv.querySelectorAll("img");
   for (const img of Array.from(images)) {
     await processImageSrc(img, img.getAttribute("src") || "", this, sourcePath);
@@ -118305,6 +118644,98 @@ function cleanMermaidSvgTextArtifacts(svg) {
     });
   } catch (err) {
   }
+}
+// Preserve extra source blank lines as actual content, rather than relying on collapsing CSS margins.
+// A single separator already produces normal paragraph spacing. Never split a Markdown list,
+// an indented continuation, fenced code, display math, frontmatter or raw HTML block.
+function preservePublisherBlankLines(markdown) {
+  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+  const result = [];
+  let fence = null, math = false, raw = null, inList = false, inQuote = false;
+  const listStart = /^ {0,3}(?:[-+*]|\d{1,9}[.)])\s/;
+  const quoteStart = /^ {0,3}>/;
+  const frontmatterEnd = lines[0]?.trim() === "---" ? lines.findIndex((line, i) => i > 0 && /^(---|\.\.\.)\s*$/.test(line)) : -1;
+  const spacer = '<p class="publisher-blank-line">&nbsp;</p>';
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (i <= frontmatterEnd) { result.push(line); continue; }
+    if (fence) {
+      const closing = line.match(/^ {0,3}(`{3,}|~{3,})\s*$/);
+      if (closing && closing[1][0] === fence[0] && closing[1].length >= fence.length) fence = null;
+      result.push(line); continue;
+    }
+    if (math) {
+      if (line.includes("$$")) math = false;
+      result.push(line); continue;
+    }
+    if (raw) {
+      if (raw.test(line)) raw = null;
+      result.push(line); continue;
+    }
+    const opening = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (opening) { fence = opening[1]; result.push(line); continue; }
+    if (/^ {0,3}\$\$/.test(line)) {
+      math = !line.trimStart().slice(2).includes("$$");
+      result.push(line); continue;
+    }
+    const html = line.match(/^ {0,3}<(address|article|aside|blockquote|details|div|figure|footer|header|main|nav|ol|p|pre|section|style|script|svg|table|textarea|ul)\b/i);
+    if (/^ {0,3}<!--/.test(line) && !line.includes("-->")) raw = /-->/;
+    else if (html) {
+      const end = new RegExp("</" + html[1] + "\\s*>", "i");
+      if (!end.test(line) && !/\/\s*>\s*$/.test(line)) raw = end;
+    }
+    if (line.trim() !== "") {
+      if (listStart.test(line)) inList = true;
+      if (quoteStart.test(line)) inQuote = true;
+      result.push(line); continue;
+    }
+    let end = i;
+    while (end < lines.length && !lines[end].trim()) end++;
+    const previous = lines[i - 1] || "";
+    const next = lines[end] || "";
+    const count = end - i;
+    // Retain a gap before a new list or quote, but don't split existing list items/continuations.
+    const indentedNext = /^(?: {4}|\t)/.test(next) || (inList && /^ +\S/.test(next));
+    const unsafeNext = indentedNext || (inList && listStart.test(next)) || (inQuote && quoteStart.test(next)) || /^ {0,3}\[[^\]]+\]:/.test(next);
+    result.push(...lines.slice(i, end));
+    if (count > 1 && previous.trim() && next.trim() && !unsafeNext) {
+      for (let j = 1; j < count; j++) result.push(spacer, "");
+    }
+    if (!indentedNext) {
+      inList = listStart.test(next);
+      inQuote = quoteStart.test(next);
+    }
+    i = end - 1;
+  }
+  return result.join("\n");
+}
+// Markdown renderers may emit soft line breaks as literal newlines. Convert only prose/inline
+// text, and never add a second break after an existing <br> or within code, maths or diagrams.
+function preservePublisherSoftBreaks(block) {
+  const skip = "br, pre, code, svg, .mermaid, .plantuml, .math, .math-inline, .math-block, mjx-container, ul, ol, p, div, section, blockquote, table";
+  const blockBoundary = "br, pre, .mermaid, .plantuml, .math-block, ul, ol, p, div, section, blockquote, table";
+  const visit = (parent) => {
+    Array.from(parent.childNodes).forEach((node) => {
+      if (node.nodeType === 1) {
+        if (!node.matches(skip)) visit(node);
+      } else if (node.nodeType === 3 && /\n/.test(node.data)) {
+        const parts = node.data.split(/\r?\n/);
+        const prev = node.previousSibling, next = node.nextSibling;
+        const isInline = (sibling) => sibling && (sibling.nodeType === 3 ? !!sibling.textContent.trim() : sibling.nodeType === 1 && !sibling.matches(blockBoundary));
+        const fragment = node.ownerDocument.createDocumentFragment();
+        parts.forEach((part, i) => {
+          if (i > 0) {
+            const hasBefore = parts.slice(0, i).some((s) => s.trim()) || isInline(prev);
+            const hasAfter = parts.slice(i).some((s) => s.trim()) || isInline(next);
+            if (hasBefore && hasAfter) fragment.appendChild(node.ownerDocument.createElement("br"));
+          }
+          fragment.appendChild(node.ownerDocument.createTextNode(part));
+        });
+        node.replaceWith(fragment);
+      }
+    });
+  };
+  visit(block);
 }
 function preprocessMarkdown(markdown) {
   let processed = markdown;
