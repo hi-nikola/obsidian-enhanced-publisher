@@ -42,6 +42,45 @@
 - 效果：Obsidian 不再匹配社区仓库，插件列表不会再出现「更新」按钮；需重启 Obsidian 生效（改动时 Obsidian 未运行）
 - 代价：以后要装回官方版需手动下载安装；本仓库同步把插件目录改名为 `enhanced-publisher-nikola`，README 安装路径一并更新
 
+### 4. 青黛（Lapis）主题 H3 标题显式加粗
+
+- 位置：`getLapisCSS()` 中 `.wechat-content h3`
+- 原因：H2 是 `#4870ac` 蓝底白字的色块，H3 只声明了 `font-size: 18px` 和继承的蓝色文字，没有任何 `font-weight`；导出时 juice 只内联已声明的属性，粘贴到公众号后台后标题字重被重置为常规，H3 只剩一个偏浅的蓝色，和 16px 正文拉不开层级
+- 改法：`.wechat-content h3 { font-size: 18px; font-weight: bold; }`（H4–H6 仍保持 `font-weight: normal`，未动）
+- 影响范围：预览与「复制正文」共用同一份 `getWechatCSS()`，两条路径同时生效；其余主题不受影响
+- 备份：`main.js.backup-h3bold-20261210`（改动前）
+- 验证：`node --check` 通过；内联后 h3 元素带 `font-weight: bold`
+- 需重启 Obsidian 生效（`main.js` 只在启动时加载）
+
+### 5. 图注 / 表注统一成 13px 灰色小字
+
+- 位置：新增 `getWechatCaptionCSS()`（样式）与 `applyWechatCaptions()`（识别），在 `getThemeCSS()` 末尾追加，`applyWechatStyle()` 里于 `wrapAppendix()` 之后调用
+- 原因：主题里没有 `figcaption` / `caption` 样式，图片 alt 也不会输出，图注、表注实际都是普通段落，和正文一样是 16px `#40464f`，跟正文拉不开
+- 识别规则（命中任一即标记为 `.wechat-caption`）：
+  - 图片 alt 是有意义的描述（排除「图片」「图像」「截图」「图」等占位词、含 `|` 尺寸参数的、超过 80 字的），自动在图片后生成一行图注
+  - 图片下方、表格上方或下方紧邻的独立段落，以「图 1」「表 2」「注：」「说明：」「数据来源：」「资料来源：」「图片来源：」「来源：」「（注：…）」开头
+  - 图片 / 表格后面紧跟的整段斜体（`*实测截图*`），且不超过 60 字
+  - 表格单元格内、代码块内的图片不参与
+- 样式：`font-size: 13px; color: #8a8f99; text-align: center; margin: 6px 0 14px`；图注里的 `strong` / `em` 强制继承颜色、去底纹、不加粗，避免主题的加粗高亮漏进来
+- 影响范围：所有主题共用（青黛、Pie、Kami 等都生效）；预览与「复制正文」共用同一条渲染链路，两处同时生效
+- 备份：`main.js.backup-h3bold-20261210` 是本次改动前的状态（含第 4 条 H3 加粗）
+- 验证：`node --check` 通过；判定正则用 Node 跑了 9 条样例（图注 / 表注 / 数据来源 / 正文误伤）全部符合预期；用真主题 CSS 渲染对比图确认字号灰度
+- 想关掉：删掉 `applyWechatStyle()` 里的 `this.applyWechatCaptions(...)` 那行调用即可，样式留着不影响
+
+### 6. 复制到 X Articles 时多行引用不再被拆成多段
+
+- 位置：`normalizeXArticleMarkup()` 末尾新增 blockquote 合并逻辑
+- 原因：X 的编辑器没有真正的引用块，一个 `blockquote` 里只要有多个 `<p>`（引用中间空行分段）或裸换行，粘过去就被拆成几段独立段落，引用散掉；插件原来把引用原样交给 X
+- 改法：
+  - 把引用块内部的多个 `<p>` / `<div>` / 文本节点合并成**单个段落**，行与行之间用 `<br>` 连接
+  - 文本节点里的裸 `\n` 一并转成 `<br>`，避免被 HTML 折叠成空格
+  - 连续空行折叠成一个 `<br>`，首尾多余 `<br>` 去掉
+  - 合并前只对「纯文本引用」生效：引用里含 `ul/ol/img/pre/blockquote/table` 的直接跳过，不动结构
+  - 代码块本来就先被转成「逐行一个 `<p>` 的引用块」（X 没有 pre），现在同样合并成一整块，代码不会被拆段
+- 影响范围：只影响 X Articles 链路（`prepareXArticle`），微信和 HTML 预览的引用样式不变（微信本身支持 blockquote）
+- 备份：`main.js.backup-h3bold-20261210` 仍是本轮所有改动前的初始状态
+- 验证：`node --check` 通过；用无头 Edge 跑 `normalizeXArticleMarkup()`，6 个用例结果符合预期（空行分段引用合并成一段、软换行保持一段、行内加粗链接保留、含列表的引用不合并、代码块合并成一块、普通段落不动）
+
 ### 已知限制
 
 - X 单篇最多 25 张图片，一个表格算一张，表格多的长文会顶到上限

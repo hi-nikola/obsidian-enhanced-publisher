@@ -115601,7 +115601,7 @@ var WechatStyler = class {
       default:
         baseCSS = this.getModernMinimalCSS();
     }
-    return baseCSS + "\n" + this.getWechatTableFixCSS() + "\n" + this.getHighlightJSCSS();
+    return baseCSS + "\n" + this.getWechatTableFixCSS() + "\n" + this.getWechatCaptionCSS() + "\n" + this.getHighlightJSCSS();
   }
   /**
    * 微信公众号表格适配兜底样式
@@ -115623,6 +115623,46 @@ var WechatStyler = class {
   word-wrap: break-word;
   overflow-wrap: break-word;
   box-sizing: border-box;
+}
+`;
+  }
+  /**
+   * 图注 / 表注样式：小一号的灰色说明文字
+   * 与主题无关，所有主题共用；判定规则见 applyWechatCaptions()
+   */
+  getWechatCaptionCSS() {
+    return `
+.wechat-content .wechat-caption,
+.wechat-content figcaption,
+.wechat-content table caption {
+  display: block;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #8a8f99;
+  text-align: center;
+  margin: 6px 0 14px;
+  padding: 0 4px;
+  letter-spacing: 0.2px;
+}
+.wechat-content .wechat-caption strong,
+.wechat-content .wechat-caption b,
+.wechat-content .wechat-caption em,
+.wechat-content .wechat-caption i,
+.wechat-content figcaption strong,
+.wechat-content table caption strong {
+  color: inherit;
+  background-color: transparent;
+  background-image: none;
+  padding: 0;
+  font-weight: normal;
+  font-style: normal;
+}
+.wechat-content .wechat-caption + table,
+.wechat-content .wechat-caption + p + table {
+  margin-top: 4px;
+}
+.wechat-content table + .wechat-caption {
+  margin-top: 8px;
 }
 `;
   }
@@ -116218,7 +116258,7 @@ rt {
 }
 .wechat-content h2, .wechat-content h2 a, .wechat-content h2 code, .wechat-content h2 strong { color: #ffffff; }
 .wechat-content h2 code { background-color: #4870ac; }
-.wechat-content h3 { font-size: 18px; }
+.wechat-content h3 { font-size: 18px; font-weight: bold; }
 .wechat-content h4, .wechat-content h5, .wechat-content h6 { font-weight: normal; }
 .wechat-content h4 { font-size: 17px; }
 .wechat-content h5 { font-size: 16px; }
@@ -117130,6 +117170,87 @@ rt {
     }
   }
   /**
+   * 图注 / 表注识别：统一打上 wechat-caption，样式见 getWechatCaptionCSS()
+   * 判定规则：
+   * 1. 图片 alt 是有意义的描述（排除「图片」等占位词、带 | 尺寸参数的、超过 80 字的），
+   *    在图片后自动生成一行图注；不加雏文本时不影响阅读
+   * 2. 图片下方、表格上方紧邻的独立段落，以「图 1」「表 2」「注：」「数据来源：」开头，
+   *    直接标记为图注 / 表注，文字不动
+   * 表格单元格内的图片、代码块内的图片不参与，避免误伤
+   */
+  applyWechatCaptions(htmlContent) {
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlContent, "text/html");
+      const root = doc.querySelector(".wechat-content") || doc.body;
+      if (!root) return htmlContent;
+      const CAPTION_CLASS = "wechat-caption";
+      const normalizeText = (value) => (value || "").replace(/\s+/g, " ").trim();
+      const isMeaningfulAlt = (alt) => {
+        const text = normalizeText(alt);
+        if (!text || text.length > 80) return false;
+        if (text.includes("|")) return false;
+        return !/^(图片|图像|截图|图|image|img|photo|picture)$/i.test(text);
+      };
+      const isCaptionText = (text) => {
+        const t = normalizeText(text);
+        if (!t || t.length > 120) return false;
+        if (/^[（(]?\s*(图|表)\s*[0-9０-９一二三四五六七八九十]+/.test(t)) return true;
+        if (/^[（(]?\s*(图|表)\s*[:：]/.test(t)) return true;
+        if (/^[（(]?\s*(注|说明|数据来源|资料来源|图片来源|来源|图表|附图|附表|Figure|Table)\s*[:：]/.test(t)) return true;
+        if (/^[（(]{1,2}\s*(注|数据来源|资料来源|图片来源)/.test(t)) return true;
+        if (/^(Figure|Table)\s*[0-9]/i.test(t)) return true;
+        return false;
+      };
+      const isEmphasisOnlyParagraph = (el) => {
+        if (!el || el.tagName !== "P") return false;
+        const children = Array.from(el.children);
+        if (children.length !== 1) return false;
+        const only = children[0];
+        if (only.tagName !== "EM" && only.tagName !== "I") return false;
+        if (only.textContent !== el.textContent) return false;
+        return normalizeText(el.textContent).length > 0 && normalizeText(el.textContent).length <= 60;
+      };
+      const previousBlock = (el) => {
+        let node = el.previousElementSibling;
+        while (node && node.tagName !== "P" && !node.textContent.trim() && !node.querySelector("img, table, svg")) {
+          node = node.previousElementSibling;
+        }
+        return node;
+      };
+      root.querySelectorAll("img").forEach((img) => {
+        if (img.closest("table") || img.closest("pre")) return;
+        const block = img.closest("p") || img;
+        const next = block.nextElementSibling;
+        if (next && next.tagName === "P" && (isCaptionText(next.textContent) || isEmphasisOnlyParagraph(next))) {
+          next.classList.add(CAPTION_CLASS);
+          return;
+        }
+        const alt = img.getAttribute("alt");
+        if (!isMeaningfulAlt(alt)) return;
+        const caption = doc.createElement("p");
+        caption.className = CAPTION_CLASS;
+        caption.textContent = normalizeText(alt);
+        if (block.parentNode) block.parentNode.insertBefore(caption, block.nextSibling);
+      });
+      root.querySelectorAll("table").forEach((table) => {
+        const prev = previousBlock(table);
+        if (prev && prev.tagName === "P") {
+          const text = normalizeText(prev.textContent);
+          if (isCaptionText(text) && /^(（|\()?\s*(表|Table)/i.test(text)) prev.classList.add(CAPTION_CLASS);
+        }
+        const next = table.nextElementSibling;
+        if (next && next.tagName === "P" && (isCaptionText(next.textContent) || isEmphasisOnlyParagraph(next))) {
+          if (!next.classList.contains(CAPTION_CLASS)) next.classList.add(CAPTION_CLASS);
+        }
+      });
+      return doc.body.innerHTML;
+    } catch (error) {
+      console.error("[Caption] applyWechatCaptions failed:", error);
+      return htmlContent;
+    }
+  }
+  /**
    * 应用微信样式到 HTML 内容
    * @param htmlContent 原始 HTML 内容
    * @param markdown 原始 Markdown 内容（可选，用于公式转换）
@@ -117149,7 +117270,7 @@ rt {
         decoratedContent = this.addPieDecorations(mathConvertedContent);
       }
       const appendixWrappedContent = this.wrapAppendix(decoratedContent);
-      let processedContent = appendixWrappedContent;
+      let processedContent = this.applyWechatCaptions(appendixWrappedContent);
       if (convertMermaid) {
         processedContent = await this.convertMermaidToPng(processedContent);
       }
@@ -117497,6 +117618,35 @@ function normalizeXArticleMarkup(root) {
     const p = document.createElement("p");
     p.textContent = "· · ·";
     el.replaceWith(p);
+  });
+  // X 的编辑器没有真正的引用块，一个 blockquote 里如果有多个 <p>（空行分段）或
+  // 多个软换行，粘过去会被拆成几段独立段落，引用就散了。这里把引用块内部合并成
+  // 单个段落，行与行之间用 <br> 连接，保证引用始终是一整块。
+  root.querySelectorAll("blockquote").forEach(el => {
+    if (el.querySelector("ul, ol, img, pre, blockquote, table")) return;
+    const parts = [];
+    Array.from(el.childNodes).forEach(node => {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const tag = node.tagName;
+        if (tag === "P" || tag === "DIV") {
+          const html = node.innerHTML.trim();
+          if (html) parts.push(html);
+        } else {
+          parts.push(node.outerHTML);
+        }
+      } else if (node.textContent && node.textContent.trim()) {
+        parts.push(node.textContent.trim());
+      }
+    });
+    let merged = parts.join("<br>");
+    if (!merged) return;
+    merged = merged.replace(/\r?\n/g, "<br>");
+    merged = merged.replace(/(?:\s*<br\s*\/?>\s*)+/gi, "<br>").replace(/^(?:\s*<br\s*\/?>\s*)+|(?:\s*<br\s*\/?>\s*)+$/gi, "").trim();
+    if (!merged) return;
+    const p = document.createElement("p");
+    p.innerHTML = merged;
+    el.innerHTML = "";
+    el.append(p);
   });
 }
 
