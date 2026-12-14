@@ -4,6 +4,41 @@
 
 > 2026-12-10 起插件 ID 已改为 `enhanced-publisher-nikola`，Obsidian 不再把它当作社区插件，插件列表不会再出现「更新」按钮（见第 3 条）。
 
+## 2026-12-14
+
+### 1. 青黛（Lapis）代码块改成浅色代码卡片
+
+- 位置：`getLapisCSS()` 中 `.wechat-content pre` / `pre code`；新增 `.wechat-code-card`、`.wechat-code-head`、`.wechat-code-dot`、`.wechat-code-lang`
+- 原因：原样式是 `#282c34` 近黑底 + 灰字 + One Dark 高亮，配在青黛的蓝白正文里像贴了一块黑板；手机上比正文更抢眼，也更闷
+- 改法：
+  - 卡片：`#f8fafe` 浅蓝白底、`1px #dfe6f0` 描边、10px 圆角、极浅投影，上下留 24px 间距
+  - 字体：13.5px / 1.7 行高，保留横向滚动；不再用 2 倍行高，代码块更紧凑
+  - 有语言标记的代码块：顶部加一条 `#eef3fa` 语言栏，左侧 5px 蓝色小圆点 + 小写语言名（javascript / bash / sql…），只用真实 DOM，不用伪元素（微信只保留行内样式）
+  - 没有语言标记的块（如字符画图示）和 `text` / `plaintext` 块：只保留卡片，不加语言栏
+  - `text` / `plaintext` 块按正文排版：`white-space: pre-wrap`，长句自动换行，不再横向滚动；字符画 / 图示仍保留 `pre` 对齐
+- 备份：`main.js.backup-codecard-20261214`
+
+### 2. 青黛专用浅色语法高亮
+
+- 位置：新增 `getLapisHighlightCSS()`，仅在 `themeConfig.style === "lapis"` 时追加在 `getHighlightJSCSS()` 之后
+- 原因：原高亮是 One Dark 深色配色（紫 / 绿 / 橙都偏亮），落在浅色卡片上会发灰发脏；其他深色主题继续用原配色
+- 改法：注释灰蓝、关键字低饱和紫、字符串深绿、数字赭橙、函数名钢蓝，整体压低饱和度，和青黛的 `#4870ac` 同一气质
+- 影响范围：只改青黛；其他主题的高亮完全不动
+
+### 3. 代码高亮与语言标签逻辑
+
+- 位置：`applyCodeHighlighting()`、新增 `decorateLapisCodeBlocks()`、模块级 `CODE_LANGUAGE_LABELS` / `getDeclaredCodeLanguage()` / `formatCodeLanguageLabel()`
+- 改法：
+  - 有 `language-xxx` 时按声明语言高亮，不再用 `highlightAuto` 猜语言；声明 `text` / `plaintext` 或含框线、箭头字符的图示块跳过高亮，避免字符画被染成花花绿绿
+  - 代码块外包一层 `.wechat-code-card`，语言栏写在卡片顶部；`mermaid` / `plantuml` / 含 SVG 的块自动跳过
+  - 语言别名收敛：`js→javascript`、`py→python`、`sh→bash`、`yml→yaml` 等
+- 影响范围：青黛的预览、复制正文、发布草稿共用这条链路；其他主题只受益于「按声明语言高亮」，不会出现代码卡片
+- 验证：
+  - `node --check` 通过
+  - jsdom 跑 `decorateLapisCodeBlocks()`：3 个普通块生成 3 张卡片、1 个语言标签（javascript），`text` 块和字符画块不加标签，mermaid 块跳过，非青黛主题原样返回
+  - 用插件真实的 `getLapisCSS()` / `getHighlightJSCSS()` / `getLapisHighlightCSS()` 交给 juice 内联，在 420px 宽度下截图核对，卡片、语言栏、浅色高亮均正常
+- 需重启 Obsidian 生效
+
 ## 2026-12-10
 
 ### 1. 青黛（Lapis）主题加粗不再用渐变底

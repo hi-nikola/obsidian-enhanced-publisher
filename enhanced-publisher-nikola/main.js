@@ -115555,6 +115555,79 @@ var juice = __toESM(require_client());
 var import_lib = __toESM(require_lib(), 1);
 var es_default = import_lib.default;
 
+// 代码块语言标签：把常见别名收敛成好读的小写名称
+var CODE_LANGUAGE_LABELS = {
+  js: "javascript",
+  javascript: "javascript",
+  mjs: "javascript",
+  cjs: "javascript",
+  ts: "typescript",
+  typescript: "typescript",
+  jsx: "jsx",
+  tsx: "tsx",
+  py: "python",
+  python: "python",
+  sh: "bash",
+  shell: "bash",
+  bash: "bash",
+  zsh: "bash",
+  console: "shell",
+  yml: "yaml",
+  yaml: "yaml",
+  md: "markdown",
+  markdown: "markdown",
+  mdx: "mdx",
+  html: "html",
+  xml: "xml",
+  css: "css",
+  scss: "scss",
+  less: "less",
+  json: "json",
+  jsonc: "json",
+  sql: "sql",
+  go: "go",
+  golang: "go",
+  rust: "rust",
+  rs: "rust",
+  java: "java",
+  kt: "kotlin",
+  kotlin: "kotlin",
+  c: "c",
+  h: "c",
+  cpp: "c++",
+  "c++": "c++",
+  cc: "c++",
+  cs: "c#",
+  csharp: "c#",
+  php: "php",
+  rb: "ruby",
+  ruby: "ruby",
+  swift: "swift",
+  dart: "dart",
+  lua: "lua",
+  r: "r",
+  matlab: "matlab",
+  diff: "diff",
+  patch: "diff",
+  ini: "ini",
+  toml: "toml",
+  conf: "config",
+  dockerfile: "dockerfile",
+  makefile: "makefile",
+  text: "text",
+  plaintext: "text",
+  plain: "text",
+  txt: "text"
+};
+function getDeclaredCodeLanguage(codeElement) {
+  const match = String(codeElement.className || "").match(/(?:^|\s)language-([A-Za-z0-9_+#.-]+)/);
+  return match ? match[1].toLowerCase() : "";
+}
+function formatCodeLanguageLabel(language) {
+  return CODE_LANGUAGE_LABELS[language] || language;
+}
+var PLAIN_CODE_LANGUAGES = /* @__PURE__ */ new Set(["text", "plaintext", "plain", "txt", "none"]);
+
 // src/utils/wechat-styler.ts
 var WechatStyler = class {
   constructor(app, themeConfig) {
@@ -115601,7 +115674,11 @@ var WechatStyler = class {
       default:
         baseCSS = this.getModernMinimalCSS();
     }
-    return baseCSS + "\n" + this.getWechatTableFixCSS() + "\n" + this.getWechatCaptionCSS() + "\n" + this.getHighlightJSCSS();
+    let highlightCSS = this.getHighlightJSCSS();
+    if (this.themeConfig.style === "lapis" /* LAPIS */) {
+      highlightCSS += "\n" + this.getLapisHighlightCSS();
+    }
+    return baseCSS + "\n" + this.getWechatTableFixCSS() + "\n" + this.getWechatCaptionCSS() + "\n" + highlightCSS;
   }
   /**
    * 微信公众号表格适配兜底样式
@@ -115750,6 +115827,25 @@ rt {
     text-align: center;
 }
         `;
+  }
+  /**
+   * 获取青黛（Lapis）主题专用浅色语法高亮
+   * 插件自带的是一套 One Dark 配色，原本配深色底；青黛已改成浅色代码卡片，
+   * 这里用同一组 token 的低饱和浅色调色板覆盖，避免深色配色落在浅底上发灰、发脏。
+   */
+  getLapisHighlightCSS() {
+    return `
+/* Highlight.js 浅色语法高亮（青黛 Lapis） */
+.hljs-comment, .hljs-quote { color: #8a94a6; font-style: italic; }
+.hljs-doctag, .hljs-keyword, .hljs-formula { color: #6c5bb0; }
+.hljs-section, .hljs-name, .hljs-selector-tag, .hljs-deletion, .hljs-subst { color: #b0554e; }
+.hljs-literal { color: #2f7b88; }
+.hljs-string, .hljs-regexp, .hljs-addition, .hljs-attribute, .hljs-meta-string { color: #33795b; }
+.hljs-built_in, .hljs-class .hljs-title { color: #9a6a2e; }
+.hljs-attr, .hljs-variable, .hljs-template-variable, .hljs-type, .hljs-selector-class, .hljs-selector-attr, .hljs-selector-pseudo, .hljs-number { color: #a85f2b; }
+.hljs-symbol, .hljs-bullet, .hljs-link, .hljs-meta, .hljs-selector-id, .hljs-title { color: #2f6b9e; }
+.hljs-property { color: #3d4552; }
+`;
   }
   /**
    * 获取经典主题 CSS
@@ -116356,24 +116452,79 @@ rt {
 .wechat-content mark { background-color: #eef3fa; color: #4870ac; padding: 2px 4px; border-radius: 3px; }
 .wechat-content .footnote { color: #4870ac; }
 .wechat-content pre {
-  border-radius: 5px;
-  line-height: 2;
-  margin: 20px 0;
-  padding: 14px 16px;
-  background-color: #282c34;
-  box-shadow: rgba(0, 0, 0, 0.25) 0px 1px 5px;
-  font-size: 14px;
+  margin: 24px 0;
+  padding: 15px 16px 16px;
+  background-color: #f8fafe;
+  border: 1px solid #dfe6f0;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(29, 53, 87, 0.04);
+  font-size: 13.5px;
+  line-height: 1.7;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  font-variant-ligatures: none;
+  tab-size: 2;
 }
 .wechat-content pre code {
   display: block;
-  overflow-x: auto;
+  overflow-x: visible;
   margin: 0;
   padding: 0;
   background-color: transparent;
-  color: #abb2bf;
-  font-size: 14px;
-  line-height: 2;
+  border: none;
+  color: #3d4552;
+  font-family: Menlo, Monaco, Consolas, "Liberation Mono", "Roboto Mono", "Courier New", "Microsoft YaHei", monospace;
+  font-size: 13.5px;
+  line-height: 1.7;
+  letter-spacing: 0;
+  white-space: pre;
+}
+.wechat-content .wechat-code-card {
+  margin: 24px 0;
+  border: 1px solid #dfe6f0;
+  border-radius: 10px;
+  background-color: #f8fafe;
+  box-shadow: 0 1px 2px rgba(29, 53, 87, 0.04);
+  overflow: hidden;
+}
+.wechat-content .wechat-code-card > pre {
+  margin: 0;
+  padding: 15px 16px 16px;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.wechat-content .wechat-code-card--text > pre code {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.wechat-content .wechat-code-head {
+  padding: 8px 14px 7px;
+  background-color: #eef3fa;
+  border-bottom: 1px solid #dfe6f0;
+  border-radius: 9px 9px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.wechat-content .wechat-code-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background-color: rgba(72, 112, 172, 0.5);
+  vertical-align: middle;
+}
+.wechat-content .wechat-code-lang {
+  display: inline-block;
+  vertical-align: middle;
+  font-family: Menlo, Monaco, Consolas, "Liberation Mono", "Roboto Mono", monospace;
+  font-size: 10.5px;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  color: #7b8ca6;
 }
 .wechat-content details.wechat-appendix {
   margin: 1.6em 0;
@@ -116412,8 +116563,15 @@ rt {
           }
         }
         const code = codeElement.textContent || "";
+        const declaredLanguage = getDeclaredCodeLanguage(codeElement);
+        const looksLikeDiagram = !declaredLanguage && /[\u2500-\u257F\u2190-\u21FF]/.test(code);
+        if (PLAIN_CODE_LANGUAGES.has(declaredLanguage) || looksLikeDiagram) {
+          codeElement.classList.add("hljs");
+          return;
+        }
         try {
-          const result = es_default.highlightAuto(code);
+          const canHighlight = declaredLanguage && typeof es_default.getLanguage === "function" && es_default.getLanguage(declaredLanguage);
+          const result = canHighlight ? es_default.highlight(code, { language: declaredLanguage, ignoreIllegals: true }) : es_default.highlightAuto(code);
           codeElement.innerHTML = result.value;
           codeElement.classList.add("hljs");
         } catch (error) {
@@ -116424,6 +116582,47 @@ rt {
     } catch (error) {
       this.logger.error("\u5E94\u7528\u4EE3\u7801\u9AD8\u4EAE\u65F6\u51FA\u9519:", error);
       return html3;
+    }
+  }
+  /**
+   * 青黛主题代码卡片：给代码块包一层浅色容器，并写上语言标签。
+   * 微信只保留行内样式，:before 之类的伪元素无法内联，语言标签只能写成真实 DOM。
+   */
+  decorateLapisCodeBlocks(htmlContent) {
+    if (this.themeConfig.style !== "lapis" /* LAPIS */) return htmlContent;
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlContent, "text/html");
+      doc.querySelectorAll(".wechat-content pre").forEach((pre) => {
+        if (pre.closest(".wechat-code-card")) return;
+        if (pre.querySelector("svg") || pre.classList.contains("mermaid") || pre.classList.contains("plantuml")) return;
+        const code = pre.querySelector("code");
+        if (!code) return;
+        const language = getDeclaredCodeLanguage(code);
+        const card = doc.createElement("section");
+        card.className = "wechat-code-card";
+        if (language && PLAIN_CODE_LANGUAGES.has(language) && !/[\u2500-\u257F\u2190-\u21FF]/.test(code.textContent || "")) {
+          card.classList.add("wechat-code-card--text");
+        }
+        pre.parentNode.insertBefore(card, pre);
+        card.appendChild(pre);
+        if (language && !PLAIN_CODE_LANGUAGES.has(language)) {
+          const head = doc.createElement("div");
+          head.className = "wechat-code-head";
+          const dot = doc.createElement("span");
+          dot.className = "wechat-code-dot";
+          const label = doc.createElement("span");
+          label.className = "wechat-code-lang";
+          label.textContent = formatCodeLanguageLabel(language);
+          head.appendChild(dot);
+          head.appendChild(label);
+          card.insertBefore(head, pre);
+        }
+      });
+      return doc.body.innerHTML;
+    } catch (error) {
+      this.logger.error("\u751F\u6210\u4EE3\u7801\u5361\u7247\u65F6\u51FA\u9519:", error);
+      return htmlContent;
     }
   }
   /**
@@ -117261,7 +117460,7 @@ rt {
     try {
       const themeCSS = this.getThemeCSS();
       const wrappedContent = `<div class="wechat-content">${htmlContent}</div>`;
-      const highlightedContent = this.applyCodeHighlighting(wrappedContent);
+      const highlightedContent = this.decorateLapisCodeBlocks(this.applyCodeHighlighting(wrappedContent));
       const mathConvertedContent = convertMath ? await this.convertMathToSVG(highlightedContent, markdown) : highlightedContent;
       let decoratedContent = mathConvertedContent;
       if (this.themeConfig.style === "chinese-style" /* CHINESE_STYLE */) {
