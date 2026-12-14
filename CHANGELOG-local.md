@@ -31,6 +31,7 @@
 - 改法：
   - 有 `language-xxx` 时按声明语言高亮，不再用 `highlightAuto` 猜语言；声明 `text` / `plaintext` 或含框线、箭头字符的图示块跳过高亮，避免字符画被染成花花绿绿
   - 代码块外包一层 `.wechat-code-card`，语言栏写在卡片顶部；`mermaid` / `plantuml` / 含 SVG 的块自动跳过
+  - 语言类名同时从 `code` 和 `pre` 上读取，兼容不同渲染器把 `language-xxx` 放在外层的情况
   - 语言别名收敛：`js→javascript`、`py→python`、`sh→bash`、`yml→yaml` 等
 - 影响范围：青黛的预览、复制正文、发布草稿共用这条链路；其他主题只受益于「按声明语言高亮」，不会出现代码卡片
 - 验证：

@@ -115620,7 +115620,8 @@ var CODE_LANGUAGE_LABELS = {
   txt: "text"
 };
 function getDeclaredCodeLanguage(codeElement) {
-  const match = String(codeElement.className || "").match(/(?:^|\s)language-([A-Za-z0-9_+#.-]+)/);
+  const classNames = String(codeElement.className || "") + " " + String(codeElement.parentElement && codeElement.parentElement.className || "");
+  const match = classNames.match(/(?:^|\s)language-([A-Za-z0-9_+#.-]+)/);
   return match ? match[1].toLowerCase() : "";
 }
 function formatCodeLanguageLabel(language) {
@@ -116564,6 +116565,7 @@ rt {
         }
         const code = codeElement.textContent || "";
         const declaredLanguage = getDeclaredCodeLanguage(codeElement);
+        if (declaredLanguage === "mermaid" || declaredLanguage === "plantuml" || declaredLanguage === "puml") return;
         const looksLikeDiagram = !declaredLanguage && /[\u2500-\u257F\u2190-\u21FF]/.test(code);
         if (PLAIN_CODE_LANGUAGES.has(declaredLanguage) || looksLikeDiagram) {
           codeElement.classList.add("hljs");
@@ -116599,6 +116601,7 @@ rt {
         const code = pre.querySelector("code");
         if (!code) return;
         const language = getDeclaredCodeLanguage(code);
+        if (language === "mermaid" || language === "plantuml" || language === "puml") return;
         const card = doc.createElement("section");
         card.className = "wechat-code-card";
         if (language && PLAIN_CODE_LANGUAGES.has(language) && !/[\u2500-\u257F\u2190-\u21FF]/.test(code.textContent || "")) {
